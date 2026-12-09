@@ -7,12 +7,12 @@
 <meta name="claude:search" content="A browser game where you move a beret left and right to catch falling croissants. Score goes up with each catch and the croissants fall faster every 10 points, speeding up the game over time. Simple arcade-style falling-object catch game, played with arrow keys, A/D, or by dragging on a touchscreen. Resembles classic catch games like Kaboom! or fruit-catching games.">
 <style>
   :root {
-    --argon: #004ED0;
-    --ink: #191919;
-    --grey-600: #525252;
-    --grey-500: #737373;
-    --line: #E5E5E5;
-    --bg: #FFFFFF;
+    --argon: #E6007E;
+    --ink: #3D0B22;
+    --grey-600: #8A3E63;
+    --grey-500: #A6628A;
+    --line: #F7C9E0;
+    --bg: #FFE5F3;
   }
   * { box-sizing: border-box; }
   html, body {
@@ -54,7 +54,7 @@
     padding: 6px 16px;
     border-radius: 9999px;
     border: 1px solid var(--line);
-    background: #FAFAFA;
+    background: #FFD6EC;
     font-size: 14px;
   }
   #score-chip b { color: var(--argon); font-weight: 600; }
@@ -67,7 +67,7 @@
     min-height: 0;
     border: 1px solid var(--line);
     border-radius: 16px;
-    background: linear-gradient(to bottom, #FAFAFA, #FFFFFF);
+    background: linear-gradient(to bottom, #FFD6EC, #FFE5F3);
     overflow: hidden;
     touch-action: none;
   }
@@ -98,7 +98,7 @@
     gap: 16px;
     text-align: center;
     padding: 24px;
-    background: rgba(255,255,255,0.92);
+    background: rgba(255,229,243,0.92);
   }
   #center-msg h1 {
     font-size: 28px;
@@ -240,7 +240,7 @@
     }
     centerMsg.style.display = 'flex';
     centerMsg.innerHTML = '<h1>Game over.</h1>' +
-      '<p>You caught <b style="color:#004ED0">' + score + '</b> croissant' + (score === 1 ? '' : 's') + '. Best: ' + best + '.</p>' +
+      '<p>You caught <b style="color:#E6007E">' + score + '</b> croissant' + (score === 1 ? '' : 's') + '. Best: ' + best + '.</p>' +
       '<button class="cta" id="start-btn">Try again →</button>';
     document.getElementById('start-btn').addEventListener('click', startGame);
   }
