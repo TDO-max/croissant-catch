@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Croissant Catch</title>
 <meta name="claude:search" content="A browser game where you move a beret left and right to catch falling croissants. Score goes up with each catch and the croissants fall faster every 10 points, speeding up the game over time. Simple arcade-style falling-object catch game, played with arrow keys, A/D, or by dragging on a touchscreen. Resembles classic catch games like Kaboom! or fruit-catching games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap" rel="stylesheet">
 <style>
   :root {
     --argon: #E6007E;
@@ -19,10 +22,26 @@
     margin: 0;
     height: 100%;
     background: var(--bg);
-    font-family: -apple-system, system-ui, sans-serif;
+    font-family: 'Baloo 2', -apple-system, system-ui, sans-serif;
     color: var(--ink);
     overflow: hidden;
     -webkit-font-smoothing: antialiased;
+  }
+  @keyframes wobble {
+    0%, 100% { transform: translate(-50%, -50%) rotate(-14deg); }
+    50% { transform: translate(-50%, -50%) rotate(14deg); }
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateX(-50%) translateY(0) rotate(-4deg); }
+    50% { transform: translateX(-50%) translateY(-6px) rotate(4deg); }
+  }
+  @keyframes pop {
+    0% { transform: translate(-50%, -50%) scale(0.4); opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(1.8); opacity: 0; }
+  }
+  @keyframes floaty {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-4px) scale(1.05); }
   }
   #wrap {
     display: flex;
@@ -53,11 +72,12 @@
     gap: 8px;
     padding: 6px 16px;
     border-radius: 9999px;
-    border: 1px solid var(--line);
+    border: 2px dashed #F2A6CE;
     background: #FFD6EC;
     font-size: 14px;
+    animation: floaty 2.4s ease-in-out infinite;
   }
-  #score-chip b { color: var(--argon); font-weight: 600; }
+  #score-chip b { color: var(--argon); font-weight: 700; }
 
   #stage {
     position: relative;
@@ -65,8 +85,8 @@
     max-width: 720px;
     flex: 1;
     min-height: 0;
-    border: 1px solid var(--line);
-    border-radius: 16px;
+    border: 3px dashed #F2A6CE;
+    border-radius: 28px;
     background: linear-gradient(to bottom, #FFD6EC, #FFE5F3);
     overflow: hidden;
     touch-action: none;
@@ -78,6 +98,14 @@
     pointer-events: none;
     transform: translate(-50%, -50%);
     filter: drop-shadow(0 2px 2px rgba(0,0,0,0.15));
+    animation: wobble 0.9s ease-in-out infinite;
+  }
+  .sparkle {
+    position: absolute;
+    font-size: 24px;
+    user-select: none;
+    pointer-events: none;
+    animation: pop 0.5s ease-out forwards;
   }
   #beret {
     position: absolute;
@@ -87,6 +115,7 @@
     user-select: none;
     pointer-events: none;
     filter: drop-shadow(0 4px 6px rgba(0,0,0,0.2));
+    animation: bounce 1s ease-in-out infinite;
   }
   #center-msg {
     position: absolute;
@@ -101,10 +130,10 @@
     background: rgba(255,229,243,0.92);
   }
   #center-msg h1 {
-    font-size: 28px;
-    font-weight: 500;
+    font-size: 30px;
+    font-weight: 700;
     margin: 0;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.01em;
   }
   #center-msg p {
     font-size: 15px;
@@ -116,18 +145,19 @@
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    padding: 14px 24px;
+    padding: 14px 26px;
     border-radius: 9999px;
     background: var(--argon);
     color: #fff;
     border: none;
-    font-size: 15px;
-    font-weight: 500;
+    font-family: 'Baloo 2', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
     cursor: pointer;
     box-shadow: 0 14px 40px -12px var(--argon);
     transition: transform .3s cubic-bezier(.16,1,.3,1);
   }
-  button.cta:hover { transform: scale(1.03); }
+  button.cta:hover { transform: scale(1.06) rotate(-2deg); }
   #hint {
     margin-top: 10px;
     font-size: 13px;
@@ -150,12 +180,12 @@
   <div id="stage">
     <div id="beret">🥐</div>
     <div id="center-msg">
-      <h1>Croissant Catch.</h1>
-      <p>Move the beret to catch the falling croissants. Miss 3 and it's game over — speed picks up every 10 points.</p>
-      <button class="cta" id="start-btn">I'm ready →</button>
+      <h1>Croissant Catch 🥐💕</h1>
+      <p>Wiggle the beret to catch cute little croissants! Miss 3 and it's game over — things get speedy every 10 points 🎀</p>
+      <button class="cta" id="start-btn">Let's go! ✨</button>
     </div>
   </div>
-  <div id="hint">← → or A / D to move · drag on touch</div>
+  <div id="hint">🎀 ← → or A / D to wiggle · drag on touch 🎀</div>
 </div>
 
 <script>
@@ -168,10 +198,6 @@
   const centerMsg = document.getElementById('center-msg');
   const startBtn = document.getElementById('start-btn');
 
-  beretEl.textContent = '🎩'; // placeholder swapped below to beret emoji via unicode
-  beretEl.innerHTML = '🥯'; // placeholder, corrected below
-
-  // Use a beret-like emoji composition: beret isn't standard, so render a simple CSS beret shape with a face-free cap, fallback emoji.
   beretEl.innerHTML = '🧢';
 
   let W = 0, H = 0;
@@ -230,6 +256,16 @@
     fallItems.push({ el, x, y: -20 });
   }
 
+  function spawnSparkle(x, y) {
+    const s = document.createElement('div');
+    s.className = 'sparkle';
+    s.textContent = ['✨','💖','⭐'][Math.floor(Math.random() * 3)];
+    s.style.left = x + 'px';
+    s.style.top = y + 'px';
+    stage.appendChild(s);
+    setTimeout(() => s.remove(), 500);
+  }
+
   function endGame() {
     running = false;
     cancelAnimationFrame(rafId);
@@ -239,9 +275,9 @@
       try { localStorage.setItem('croissant-best', String(best)); } catch(e) {}
     }
     centerMsg.style.display = 'flex';
-    centerMsg.innerHTML = '<h1>Game over.</h1>' +
-      '<p>You caught <b style="color:#E6007E">' + score + '</b> croissant' + (score === 1 ? '' : 's') + '. Best: ' + best + '.</p>' +
-      '<button class="cta" id="start-btn">Try again →</button>';
+    centerMsg.innerHTML = '<h1>Aww, game over! 🥲</h1>' +
+      '<p>You caught <b style="color:#E6007E">' + score + '</b> cute croissant' + (score === 1 ? '' : 's') + '. Best: ' + best + ' 🏆</p>' +
+      '<button class="cta" id="start-btn">Try again! 🎀</button>';
     document.getElementById('start-btn').addEventListener('click', startGame);
   }
 
@@ -284,6 +320,7 @@
       if (item.y >= catchY - 10 && item.y <= catchY + 24) {
         if (Math.abs(item.x - beretPx) < beretW * 0.6) {
           // caught
+          spawnSparkle(item.x, item.y);
           item.el.remove();
           fallItems.splice(i, 1);
           score++;
