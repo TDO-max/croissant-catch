@@ -10,12 +10,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --argon: #E6007E;
-    --ink: #3D0B22;
-    --grey-600: #8A3E63;
-    --grey-500: #A6628A;
-    --line: #F7C9E0;
-    --bg: #FFE5F3;
+    --argon: #FF2D95;
+    --ink: #F5F5F5;
+    --grey-600: #C9C9C9;
+    --grey-500: #999999;
+    --line: #3A3A3A;
+    --bg: #000000;
   }
   * { box-sizing: border-box; }
   html, body {
@@ -73,7 +73,7 @@
     padding: 6px 16px;
     border-radius: 9999px;
     border: 2px dashed #F2A6CE;
-    background: #FFD6EC;
+    background: #1A1A1A;
     font-size: 14px;
     animation: floaty 2.4s ease-in-out infinite;
   }
@@ -87,7 +87,7 @@
     min-height: 0;
     border: 3px dashed #F2A6CE;
     border-radius: 28px;
-    background: linear-gradient(to bottom, #FFD6EC, #FFE5F3);
+    background: linear-gradient(to bottom, #141414, #000000);
     overflow: hidden;
     touch-action: none;
   }
@@ -127,7 +127,7 @@
     gap: 16px;
     text-align: center;
     padding: 24px;
-    background: rgba(255,229,243,0.92);
+    background: rgba(0,0,0,0.92);
   }
   #center-msg h1 {
     font-size: 30px;
@@ -276,7 +276,7 @@
     }
     centerMsg.style.display = 'flex';
     centerMsg.innerHTML = '<h1>Aww, game over! 🥲</h1>' +
-      '<p>You caught <b style="color:#E6007E">' + score + '</b> cute croissant' + (score === 1 ? '' : 's') + '. Best: ' + best + ' 🏆</p>' +
+      '<p>You caught <b style="color:#FF2D95">' + score + '</b> cute croissant' + (score === 1 ? '' : 's') + '. Best: ' + best + ' 🏆</p>' +
       '<button class="cta" id="start-btn">Try again! 🎀</button>';
     document.getElementById('start-btn').addEventListener('click', startGame);
   }
