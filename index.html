@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Croissant Catch</title>
+<meta name="claude:search" content="A browser game where you move a beret left and right to catch falling croissants. Score goes up with each catch and the croissants fall faster every 10 points, speeding up the game over time. Simple arcade-style falling-object catch game, played with arrow keys, A/D, or by dragging on a touchscreen. Resembles classic catch games like Kaboom! or fruit-catching games.">
+<style>
+  :root {
+    --argon: #004ED0;
+    --ink: #191919;
+    --grey-600: #525252;
+    --grey-500: #737373;
+    --line: #E5E5E5;
+    --bg: #FFFFFF;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    font-family: -apple-system, system-ui, sans-serif;
+    color: var(--ink);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  #wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    padding: 16px;
+  }
+  #hud {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .stat {
+    font-size: 15px;
+    color: var(--grey-600);
+  }
+  .stat b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  #score-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    border-radius: 9999px;
+    border: 1px solid var(--line);
+    background: #FAFAFA;
+    font-size: 14px;
+  }
+  #score-chip b { color: var(--argon); font-weight: 600; }
+
+  #stage {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    flex: 1;
+    min-height: 0;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: linear-gradient(to bottom, #FAFAFA, #FFFFFF);
+    overflow: hidden;
+    touch-action: none;
+  }
+  .croissant {
+    position: absolute;
+    font-size: 32px;
+    user-select: none;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,0.15));
+  }
+  #beret {
+    position: absolute;
+    bottom: 18px;
+    font-size: 44px;
+    transform: translateX(-50%);
+    user-select: none;
+    pointer-events: none;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.2));
+  }
+  #center-msg {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    text-align: center;
+    padding: 24px;
+    background: rgba(255,255,255,0.92);
+  }
+  #center-msg h1 {
+    font-size: 28px;
+    font-weight: 500;
+    margin: 0;
+    letter-spacing: -0.02em;
+  }
+  #center-msg p {
+    font-size: 15px;
+    color: var(--grey-600);
+    margin: 0;
+    max-width: 420px;
+  }
+  button.cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 24px;
+    border-radius: 9999px;
+    background: var(--argon);
+    color: #fff;
+    border: none;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: 0 14px 40px -12px var(--argon);
+    transition: transform .3s cubic-bezier(.16,1,.3,1);
+  }
+  button.cta:hover { transform: scale(1.03); }
+  #hint {
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--grey-500);
+    text-align: center;
+  }
+  @media (max-width: 420px) {
+    .croissant { font-size: 26px; }
+    #beret { font-size: 36px; }
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="hud">
+    <div class="stat">Best: <b id="best">0</b></div>
+    <div id="score-chip">Score <b id="score">0</b></div>
+    <div class="stat">Speed <b id="level">1×</b></div>
+  </div>
+  <div id="stage">
+    <div id="beret">🥐</div>
+    <div id="center-msg">
+      <h1>Croissant Catch.</h1>
+      <p>Move the beret to catch the falling croissants. Miss 3 and it's game over — speed picks up every 10 points.</p>
+      <button class="cta" id="start-btn">I'm ready →</button>
+    </div>
+  </div>
+  <div id="hint">← → or A / D to move · drag on touch</div>
+</div>
+
+<script>
+(function(){
+  const stage = document.getElementById('stage');
+  const beretEl = document.getElementById('beret');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const levelEl = document.getElementById('level');
+  const centerMsg = document.getElementById('center-msg');
+  const startBtn = document.getElementById('start-btn');
+
+  beretEl.textContent = '🎩'; // placeholder swapped below to beret emoji via unicode
+  beretEl.innerHTML = '🥯'; // placeholder, corrected below
+
+  // Use a beret-like emoji composition: beret isn't standard, so render a simple CSS beret shape with a face-free cap, fallback emoji.
+  beretEl.innerHTML = '🧢';
+
+  let W = 0, H = 0;
+  function measure() {
+    const r = stage.getBoundingClientRect();
+    W = r.width; H = r.height;
+  }
+  measure();
+  window.addEventListener('resize', measure);
+
+  let beretX = 0.5; // fraction of width
+  let beretW = 60;
+  let misses = 0;
+  let maxMisses = 3;
+  let score = 0;
+  let best = 0;
+  try { best = parseInt(localStorage.getItem('croissant-best') || '0', 10) || 0; } catch(e) {}
+  bestEl.textContent = best;
+
+  let running = false;
+  let fallItems = [];
+  let spawnTimer = 0;
+  let spawnInterval = 1100; // ms
+  let fallSpeed = 110; // px/sec
+  let lastTime = 0;
+  let rafId = null;
+
+  const keys = { left: false, right: false };
+  const BERET_SPEED = 520; // px/sec
+
+  function reset() {
+    score = 0;
+    misses = 0;
+    fallItems.forEach(i => i.el.remove());
+    fallItems = [];
+    spawnTimer = 0;
+    spawnInterval = 1100;
+    fallSpeed = 110;
+    beretX = 0.5;
+    scoreEl.textContent = '0';
+    levelEl.textContent = '1×';
+  }
+
+  function updateBeretPos() {
+    measure();
+    const px = beretX * W;
+    beretEl.style.left = px + 'px';
+  }
+
+  function spawnCroissant() {
+    const el = document.createElement('div');
+    el.className = 'croissant';
+    el.textContent = '🥐';
+    stage.appendChild(el);
+    const x = 24 + Math.random() * (W - 48);
+    fallItems.push({ el, x, y: -20 });
+  }
+
+  function endGame() {
+    running = false;
+    cancelAnimationFrame(rafId);
+    if (score > best) {
+      best = score;
+      bestEl.textContent = best;
+      try { localStorage.setItem('croissant-best', String(best)); } catch(e) {}
+    }
+    centerMsg.style.display = 'flex';
+    centerMsg.innerHTML = '<h1>Game over.</h1>' +
+      '<p>You caught <b style="color:#004ED0">' + score + '</b> croissant' + (score === 1 ? '' : 's') + '. Best: ' + best + '.</p>' +
+      '<button class="cta" id="start-btn">Try again →</button>';
+    document.getElementById('start-btn').addEventListener('click', startGame);
+  }
+
+  function startGame() {
+    reset();
+    centerMsg.style.display = 'none';
+    running = true;
+    lastTime = performance.now();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function loop(t) {
+    if (!running) return;
+    const dt = Math.min(40, t - lastTime); // cap dt to avoid big jumps
+    lastTime = t;
+    measure();
+
+    // move beret via keys
+    if (keys.left) beretX -= (BERET_SPEED * dt / 1000) / W;
+    if (keys.right) beretX += (BERET_SPEED * dt / 1000) / W;
+    beretX = Math.max(0.04, Math.min(0.96, beretX));
+    updateBeretPos();
+
+    // spawn
+    spawnTimer += dt;
+    if (spawnTimer >= spawnInterval) {
+      spawnTimer = 0;
+      spawnCroissant();
+    }
+
+    // update falling items
+    const beretPx = beretX * W;
+    const catchY = H - 36;
+    for (let i = fallItems.length - 1; i >= 0; i--) {
+      const item = fallItems[i];
+      item.y += fallSpeed * dt / 1000;
+      item.el.style.left = item.x + 'px';
+      item.el.style.top = item.y + 'px';
+
+      if (item.y >= catchY - 10 && item.y <= catchY + 24) {
+        if (Math.abs(item.x - beretPx) < beretW * 0.6) {
+          // caught
+          item.el.remove();
+          fallItems.splice(i, 1);
+          score++;
+          scoreEl.textContent = score;
+          if (score % 10 === 0) {
+            fallSpeed += 35;
+            spawnInterval = Math.max(380, spawnInterval - 90);
+            levelEl.textContent = (1 + score / 10) + '×';
+          }
+          continue;
+        }
+      }
+      if (item.y > H + 20) {
+        item.el.remove();
+        fallItems.splice(i, 1);
+        misses++;
+        if (misses >= maxMisses) {
+          endGame();
+          return;
+        }
+      }
+    }
+
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // controls
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+  });
+
+  let dragging = false;
+  stage.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    setFromPointer(e);
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (dragging) setFromPointer(e);
+  });
+  window.addEventListener('pointerup', () => { dragging = false; });
+  function setFromPointer(e) {
+    measure();
+    const r = stage.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    beretX = Math.max(0.04, Math.min(0.96, x / W));
+  }
+
+  startBtn.addEventListener('click', startGame);
+  updateBeretPos();
+})();
+</script>
+</body>
+</html>
